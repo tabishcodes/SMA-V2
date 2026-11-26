@@ -2,7 +2,6 @@ using Application.Activities.Command;
 using Application.Activities.Queries;
 using Domain;
 using Microsoft.AspNetCore.Mvc;
-
 namespace API.Controllers;
 
 public class ActivitiesController : BaseApiController
@@ -12,7 +11,6 @@ public class ActivitiesController : BaseApiController
     {
         return await Mediator.Send(new GetActivityList.Query());
     }
-
 
     [HttpGet("{id}")]
     public async Task<ActionResult<Activity>> GetActivityDetail(string id)
@@ -27,7 +25,7 @@ public class ActivitiesController : BaseApiController
         return activity;
     }
 
-    [HttpPost]
+    [HttpPost("register")]
     public async Task<IActionResult> CreateActivity(Activity activity)
     {
         var id = await Mediator.Send(new CreateActivity.Command { Activity = activity });
