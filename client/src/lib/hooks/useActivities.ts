@@ -1,20 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import agent from "../api/agent";
 import { useLocation } from "react-router";
-import type { Activity } from "../types";
 import type { FieldValues } from "react-hook-form";
+import { useAccount } from "./useAccount";
 
 export const useActivities = (id?: string) => {
   const queryClient = useQueryClient();
+  const { currentUser } = useAccount();
   const location = useLocation();
 
-  const { data: activities, isPending } = useQuery({
+  const { data: activities, isLoading } = useQuery({
     queryKey: ["activities"],
     queryFn: async () => {
       const response = await agent.get<Activity[]>("/activities");
       return response.data;
     },
-    enabled: !id && location.pathname === "/activities", // Only run this query if id is not provided and we are on the activities list page
+    enabled: !id && location.pathname === "/activities" && !!currentUser, // Only run this query if the activities data is not already in the cache
   });
 
   const { data: activity, isLoading: isLoadingActivity } = useQuery({
@@ -24,7 +25,7 @@ export const useActivities = (id?: string) => {
       return response.data;
     },
     // Only run if id is truthy and not the literal word "activityId"
-    enabled: !!id && id !== "activityId",
+    enabled: !!id && !!currentUser,
   });
 
   const updateActivity = useMutation({
@@ -40,20 +41,20 @@ export const useActivities = (id?: string) => {
     },
   });
 
- const createActivity = useMutation({
+  const createActivity = useMutation({
     mutationFn: async (activity: FieldValues) => {
-        const response = await agent.post<string>('/activities', activity);
-        
-        // 👈 Ensure you return just the string, not the Axios object
-        // (If your agent.ts already unwraps .data globally, just return response)
-        return typeof response === 'string' ? response : response.data; 
+      const response = await agent.post<string>("/activities", activity);
+
+      // 👈 Ensure you return just the string, not the Axios object
+      // (If your agent.ts already unwraps .data globally, just return response)
+      return typeof response === "string" ? response : response.data;
     },
     onSuccess: async () => {
-        await queryClient.invalidateQueries({
-            queryKey: ['activities']
-        });
-    }
-});
+      await queryClient.invalidateQueries({
+        queryKey: ["activities"],
+      });
+    },
+  });
 
   const deleteActivity = useMutation({
     mutationFn: async (id: string) => {
@@ -68,7 +69,7 @@ export const useActivities = (id?: string) => {
 
   return {
     activities,
-    isPending,
+    isLoading,
     updateActivity,
     createActivity,
     deleteActivity,
